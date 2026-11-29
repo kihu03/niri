@@ -9,7 +9,9 @@ copy.
 | Path | Source |
 |---|---|
 | `.config/niri/` | `~/.config/niri` — `config.kdl` + `cfg/*.kdl` fragments, with pre-edit `.bak` copies |
-| `.config/noctalia/` | `~/.config/noctalia` — `config.toml`, `templates.toml` |
+| `.config/noctalia/` | `~/.config/noctalia` — `config.toml`, `templates.toml`, `herdr.toml` (Herdr theme bridge) and `templates/herdr-theme-*.json` |
+| `.config/herdr-app/settings.json` | `~/.config/herdr-app` — Herdr's look settings; its theme pair points at the Noctalia-generated files |
+| `scripts/check-herdr-theme.py` | static check for the Herdr theme bridge (generated files, colours, picker pick) |
 | `.local/state/noctalia/settings.toml` | `~/.local/state/noctalia` — the real Noctalia settings |
 | `.local/share/noctalia/plugins/synthetic-usage/` | `~/.local/share/noctalia` — custom Luau bar widget |
 
@@ -27,6 +29,8 @@ Private or regenerable runtime state, also enforced in `.gitignore`:
 ```fish
 cp -r .config .local ~/
 niri validate
+noctalia msg templates-apply   # regenerates ~/.config/herdr-app/themes/noctalia-*.json
+scripts/check-herdr-theme.py   # Herdr theme bridge sanity check
 ```
 
 Then restart niri (`Mod+Shift+E` by default) or re-login.

@@ -1,0 +1,20 @@
+{ "background": "{{ colors.terminal_background.light.hex }}", "foreground": "{{ colors.terminal_foreground.light.hex }}", "selection": "{{ colors.terminal_selection_bg.light.hex }}", "cursor": "{{ colors.terminal_cursor.light.hex }}",
+  "ansi": [
+    "{{ colors.terminal_normal_black.light.hex }}",
+    "{{ colors.terminal_normal_red.light.hex }}",
+    "#1a7f37",
+    "#9a6700",
+    "{{ colors.terminal_normal_blue.light.hex }}",
+    "{{ colors.terminal_normal_magenta.light.hex }}",
+    "{{ colors.terminal_normal_cyan.light.hex }}",
+    "{{ colors.terminal_normal_white.light.hex }}",
+    "{{ colors.terminal_bright_black.light.hex }}",
+    "{{ colors.terminal_bright_red.light.hex }}",
+    "#1a7f37",
+    "#9a6700",
+    "{{ colors.terminal_bright_blue.light.hex }}",
+    "{{ colors.terminal_bright_magenta.light.hex }}",
+    "{{ colors.terminal_bright_cyan.light.hex }}",
+    "{{ colors.terminal_bright_white.light.hex }}"
+  ]
+}

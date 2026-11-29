@@ -1,0 +1,24 @@
+# Noctalia -> Herdr theme bridge.
+#
+# Two entries render one theme file each: Herdr theme files hold a single
+# appearance, so the light and dark palettes need separate files. Tokens name
+# the mode explicitly ({{ colors.x.light.hex }}), which makes the output
+# independent of the palette mode that happens to be active during a render.
+#
+# The last entry's post_hook moves the running app onto the freshly written
+# pair: Herdr's theme picker pick lives in layouts/.state/ and overrides both
+# the layout file and settings.json, so the pick has to be written through
+# `app.theme`. One call per half, since app.theme sets only the half matching
+# the named theme's lightness. hook_async = false keeps the two calls in order
+# and behind both renders.
+[theme.templates.user.herdr-dark]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/herdr-theme-dark.json"
+output_path = "$XDG_CONFIG_HOME/herdr-app/themes/noctalia-dark.json"
+index       = 10
+
+[theme.templates.user.herdr-light]
+input_path  = "$XDG_CONFIG_HOME/noctalia/templates/herdr-theme-light.json"
+output_path = "$XDG_CONFIG_HOME/herdr-app/themes/noctalia-light.json"
+index       = 11
+hook_async  = false
+post_hook   = "$HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-dark\"}' >/dev/null && $HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-light\"}' >/dev/null"

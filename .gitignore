@@ -8,3 +8,11 @@ recently_used.json
 *.bak
 *.bak[0-9]*
 *.bak-*
+
+# Herdr: generated theme files and picker state are output, not config
+.config/herdr-app/themes/
+.config/herdr-app/layouts/
+
+# python bytecode from local checks
+__pycache__/
+*.pyc
