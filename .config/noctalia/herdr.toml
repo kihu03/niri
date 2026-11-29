@@ -13,7 +13,7 @@
 # and behind both renders; `;` keeps the two calls independent. Noctalia runs
 # with stdout on /dev/null, so hook output goes nowhere either way — a dead
 # render surfaces as herdr-app's layout.error instead, which `herdr-app status`
-# reports and scripts/check-herdr-theme.py catches at file level.
+# reports and scripts/check-herdr-theme.py fails on.
 [theme.templates.user.herdr-dark]
 input_path  = "$XDG_CONFIG_HOME/noctalia/templates/herdr-theme-dark.json"
 output_path = "$XDG_CONFIG_HOME/herdr-app/themes/noctalia-dark.json"

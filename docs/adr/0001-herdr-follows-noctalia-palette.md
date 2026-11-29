@@ -13,9 +13,9 @@ every start, so editing a layout file is not a stable place to set a theme.
 
 Bridge the palette with two Noctalia user templates, one per appearance, each
 rendering a Herdr theme file (`noctalia-dark.json`, `noctalia-light.json`). The
-templates address colours with an explicit mode (`colors.x.dark.hex`), so the
-output does not depend on which palette mode happens to be active when the render
-runs. `settings.json` names the pair as `{"light": …, "dark": …}` to cover layouts
+templates address colours per appearance (`colors.x.dark.hex`,
+`colors.x.light.hex`), so the output does not depend on which appearance Noctalia
+happens to be rendering in. `settings.json` names the pair as `{"light": …, "dark": …}` to cover layouts
 without a pick, and the light entry's `post_hook` re-applies both halves through
 `herdr-app do app.theme` so the picker pick follows the pair.
 
@@ -34,54 +34,50 @@ without a pick, and the light entry's `post_hook` re-applies both halves through
   the palette's own bright green/yellow are washed-out aliases, and template
   expressions such as `{{ "#6ee787" | lighten 12 }}` render literally in this
   Noctalia version, so the values are precomputed.
-- Chrome stays derived from the five colours (no `colors` overrides). The result
+- Chrome stays derived from the theme file's colours (no `colors` overrides). The result
   is coherent but the sidebar sits very close to the terminal tone; a `colors`
   override is the option if that step is ever wanted, not a planned step.
 - Revert: delete the `[theme.templates.user.herdr-*]` entries from `herdr.toml`,
   delete both theme files, run `herdr-app do app.theme '{"name":"paper"}'` and
   `{"name":"ink"}` to restore the previous pick, and copy
-  `~/.config/herdr-app/settings.json.bak-20261129-170128` back over
-  `settings.json` (the backups are gitignored, so a fresh clone has none).
+  the newest `~/.config/herdr-app/settings.json.bak-*` back over `settings.json`
+  (the backups are gitignored, so a fresh clone has none).
 
-## Verification (recorded 2026-11-29, herdr-app 0.1.18, palette m3-content)
+## Verification
 
-- Appearance mirror: switching `noctalia msg theme-mode-set light`/`dark` flips
-  the window exactly — dark `#131311` + chrome `#0d0d0c` (both 54.5%/32.1% of
-  the window) becomes light `#fcf9f4` + chrome `#f0efe9` at the same shares,
-  with no restart and no `app.theme` call in between. A `sh` pane opened with
-  `hc run --bg` never appeared as a visible pane, so this measures the window
-  (chrome plus the TUI's background), not an empty terminal's background.
-- The Hermes TUI inside the pane does **not** follow: the skin bridge renders
-  `colors.*.default` into `~/.hermes/skins/noctalia.yaml`, and Noctalia does not
-  re-render templates when the appearance flips (mtime unchanged across a
-  `prefer-light`/`prefer-dark` round trip). In light appearance the TUI therefore
-  paints the dark skin's text `#e5e2dd` on the light background — contrast 1.23.
-  Herdr follows; the agent TUI inside it does not.
-- `--shot` only prints the window's top colours: in a full-screen TUI the
-  window background is the TUI's own background, drawn from the same palette
-  colour as the terminal theme, so pixels cannot separate "the terminal theme is
-  right" from "the skin is right". It is evidence that the window repainted, and
-  the file-level checks are what actually assert.
-- Appearance switches go through Noctalia, not the portal: `noctalia msg
-  theme-mode-set light` re-renders the templates (skin `#131311` → `#fcf9f4`,
-  `ui_text` `#e5e2dd` → `#1c1c19`) and flips the portal, so Herdr and the Hermes
-  TUI move together in one action. A bare portal flip (`gsettings color-scheme`)
-  moves Herdr only and leaves the TUI on the old skin, contrast 1.23 — that is a
-  GNOME-apps setting, not how the mode is switched here, so no watcher was built
-  for it (one was written, tested and removed the same day).
-- Known rough edge in light: diff added-line highlight keeps a dark background,
-  so the added text reads dark-on-dark.
-- A render that emits a non-colour (`{{ … }}` left literal) does not just skip:
-  herdr-app writes `layouts/.state`-checked failures to `layout.error` and
-  stops applying the layout until the app restarts. Noctalia skips rewriting
-  output it has already written, so a fixed theme file does not by itself
-  retrigger the apply — restart the app, then re-run the checker.
-- Hot reload: writing `#FF00AA` into the generated `background` repainted the
-  window within ~2s with **no** `app.theme` call (67.9% magenta pixels), then
-  `noctalia msg templates-apply` restored `#131311`.
-- Pick repair: `app.theme paper` + `app.theme ink` left the pick at
-  `{"light": "paper", "dark": "ink"}`; one `templates-apply` put it back on the
-  noctalia pair.
-- Palette follow: `wallpaper-set` to a different image moved the generated
-  `background` `#131311` → `#131318`, and setting the original image back
-  returned it to `#131311`.
+Checked against herdr-app 0.1.18 with a generated dark/light pair:
+
+- Re-rendering repaints the running app: overwriting a generated theme file
+  repaints the window within ~2s with no `app.theme` call, so the hook exists
+  only to move the pick.
+- The pair is what the app reads: `settings.json` and the picker pick both hold
+  `{"light": "noctalia-light", "dark": "noctalia-dark"}`, and one
+  `templates-apply` repairs a pick left on other themes.
+- A palette change carries through: setting a different wallpaper moves the
+  generated `background`, and restoring the wallpaper restores it.
+- Appearance switches go through Noctalia, not the portal. `noctalia msg
+  theme-mode-set light|dark` re-renders the templates and flips the
+  `org.freedesktop.appearance` portal itself, so the window and the Hermes skin
+  inside it move together. A bare `gsettings color-scheme` flip moves the portal
+  only: Herdr follows, the skin does not, and the TUI ends up drawing dark-skin
+  text on the light background. That is a GNOME-apps setting, not how the mode is
+  switched here, so nothing watches it.
+- A render that emits a non-colour (an unrendered `{{ … }}`, a bad hex) is not
+  merely skipped: herdr-app records the failure in `layout.error` and stops
+  applying layouts until it restarts. Noctalia does not rewrite output whose
+  content is unchanged, so fixing the theme file does not by itself retrigger the
+  apply — restart the app, then re-run the checker, which fails while
+  `layout.error` exists.
+
+Limits of what these checks prove:
+
+- Window pixels cannot separate the terminal theme from the Hermes skin: the TUI
+  is full-screen and paints its own background from the same palette colour.
+  `--shot` is therefore evidence that the window repainted, never a verdict. The
+  pane terminal's own background was not measured separately, because a `sh`
+  pane opened with `hc run --bg` never appeared as a visible pane.
+- Render order inside Noctalia is taken from the documented `index` and
+  `hook_async = false`, not from an observed failure: nothing here proves the
+  dark entry renders before the hook runs.
+- Known rough edge in light appearance: the diff added-line highlight keeps a
+  dark background, so added text reads dark-on-dark.

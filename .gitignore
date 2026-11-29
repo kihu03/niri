@@ -13,6 +13,3 @@ recently_used.json
 .config/herdr-app/themes/
 .config/herdr-app/layouts/
 
-# python bytecode from local checks
-__pycache__/
-*.pyc
