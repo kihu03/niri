@@ -45,14 +45,21 @@ without a pick, and the light entry's `post_hook` re-applies both halves through
 
 ## Verification (recorded 2026-11-29, herdr-app 0.1.18, palette m3-content)
 
-- `scripts/check-herdr-theme.py --pixel` → all checks pass; the dark background
-  covers ~68% of the window. **Confounded**: Hermes' TUI is full-screen and
-  paints its own background, and the Hermes skin takes the same palette colour,
-  so that share measures the TUI, not the terminal theme. Terminal-level proof
-  is still owed (needs a plain `sh` pane, measured after an app restart).
-- Appearance switch: flipping the portal to `prefer-light` repainted the chrome
-  live (sidebar `#0d0d0c` → `#f0efe9`) with no restart and no `app.theme` call.
-  The terminal area kept `#131311` in both appearances for the confound above.
+- Terminal-level proof (after an app restart, which clears the latched
+  `layout.error`): with a plain `sh` pane open, the window is an exact mirror
+  between appearances — dark `#131311` 54.5% + chrome `#0d0d0c` 32.1%, light
+  `#fcf9f4` 54.5% + chrome `#f0efe9` 32.1%. Same shares, swapped colours, no
+  restart and no `app.theme` call between the two shots.
+- The Hermes TUI inside the pane does **not** follow: the skin bridge renders
+  `colors.*.default` into `~/.hermes/skins/noctalia.yaml`, and Noctalia does not
+  re-render templates when the appearance flips (mtime unchanged across a
+  `prefer-light`/`prefer-dark` round trip). In light appearance the TUI therefore
+  paints the dark skin's text `#e5e2dd` on the light background — contrast 1.23.
+  Herdr follows; the agent TUI inside it does not.
+- `--pixel` counts the window background, which in a full-screen TUI is the
+  TUI's own background drawn from the same palette colour, so it cannot separate
+  "the terminal theme is right" from "the skin is right". Treat it as evidence
+  that the window repainted, not as proof of the terminal theme.
 - A render that emits a non-colour (`{{ … }}` left literal) does not just skip:
   herdr-app writes `layouts/.state`-checked failures to `layout.error` and
   stops applying the layout until the app restarts. Noctalia skips rewriting
