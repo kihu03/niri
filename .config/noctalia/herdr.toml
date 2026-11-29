@@ -2,8 +2,8 @@
 #
 # Two entries render one theme file each: Herdr theme files hold a single
 # appearance, so the light and dark palettes need separate files. Tokens name
-# the mode explicitly ({{ colors.x.light.hex }}), which makes the output
-# independent of the palette mode that happens to be active during a render.
+# the appearance explicitly ({{ colors.x.light.hex }}), which makes the output
+# independent of the appearance Noctalia happens to be rendering in.
 #
 # The last entry's post_hook moves the running app onto the freshly written
 # pair: Herdr's theme picker pick lives in layouts/.state/ and overrides both

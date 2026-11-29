@@ -27,5 +27,9 @@ pick onto the freshly generated pair.
 **appearance** — Light or dark. Herdr takes it from the system (portal
 `color-scheme`) unless `appearance` is set in its settings.
 
+**theme pair** — The two theme files Herdr is handed at once, one per appearance,
+named together as `{"light": …, "dark": …}` in `settings.json` and in the picker
+pick.
+
 **ANSI palette** — The 16 colours terminals expose to programs through escape
 codes. The Herdr theme file's `ansi` list is this palette.

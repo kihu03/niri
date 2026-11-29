@@ -29,13 +29,30 @@ without a pick, and the light entry's `post_hook` re-applies both halves through
   the pair.
 - Green and yellow are hardcoded (`#6ee787`/`#f0c674` dark, `#1a7f37`/`#9a6700`
   light) because the palette aliases `terminal_normal_green` to `primary`. This
-  matches the Hermes skin so diffs read the same in both.
+  matches the Hermes skin so diffs read the same in both. Their bright slots are
+  the same hues lightened 12 points (`#a3f0b2`/`#f6ddab`, `#24b24d`/`#d79000`):
+  the palette's own bright green/yellow are washed-out aliases, and template
+  expressions such as `{{ "#6ee787" | lighten 12 }}` render literally in this
+  Noctalia version, so the values are precomputed.
 - Chrome stays derived from the five colours (no `colors` overrides). The result
-  is coherent but the sidebar sits very close to the terminal tone; adding a
-  `colors` override is the intended next step if that step is wanted.
-- Revert: delete the `[theme.templates.user.herdr-*]` entries from
-  `herdr.toml`, delete both theme files, run `app.theme paper` and `app.theme ink`
-  to restore the previous pick, and restore `settings.json` from its backup.
-- Check the bridge with `scripts/check-herdr-theme.py` (static) plus a pixel test:
-  write `#FF00AA` into a generated theme's `background`, screenshot, and count
-  magenta pixels before restoring with `noctalia msg templates-apply`.
+  is coherent but the sidebar sits very close to the terminal tone; a `colors`
+  override is the option if that step is ever wanted, not a planned step.
+- Revert: delete the `[theme.templates.user.herdr-*]` entries from `herdr.toml`,
+  delete both theme files, run `herdr-app do app.theme '{"name":"paper"}'` and
+  `{"name":"ink"}` to restore the previous pick, and copy
+  `~/.config/herdr-app/settings.json.bak-20261129-170128` back over
+  `settings.json` (the backups are gitignored, so a fresh clone has none).
+
+## Verification (recorded 2026-11-29, herdr-app 0.1.18, palette m3-content)
+
+- `scripts/check-herdr-theme.py --pixel` → all checks pass; the dark background
+  covers ~68% of the window, so the running app painted the generated file.
+- Hot reload: writing `#FF00AA` into the generated `background` repainted the
+  window within ~2s with **no** `app.theme` call (67.9% magenta pixels), then
+  `noctalia msg templates-apply` restored `#131311`.
+- Pick repair: `app.theme paper` + `app.theme ink` left the pick at
+  `{"light": "paper", "dark": "ink"}`; one `templates-apply` put it back on the
+  noctalia pair.
+- Palette follow: `wallpaper-set` to a different image moved the generated
+  `background` `#131311` → `#131318`, and setting the original image back
+  returned it to `#131311`.
