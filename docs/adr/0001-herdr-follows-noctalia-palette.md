@@ -45,21 +45,32 @@ without a pick, and the light entry's `post_hook` re-applies both halves through
 
 ## Verification (recorded 2026-11-29, herdr-app 0.1.18, palette m3-content)
 
-- Terminal-level proof (after an app restart, which clears the latched
-  `layout.error`): with a plain `sh` pane open, the window is an exact mirror
-  between appearances — dark `#131311` 54.5% + chrome `#0d0d0c` 32.1%, light
-  `#fcf9f4` 54.5% + chrome `#f0efe9` 32.1%. Same shares, swapped colours, no
-  restart and no `app.theme` call between the two shots.
+- Appearance mirror: switching `noctalia msg theme-mode-set light`/`dark` flips
+  the window exactly — dark `#131311` + chrome `#0d0d0c` (both 54.5%/32.1% of
+  the window) becomes light `#fcf9f4` + chrome `#f0efe9` at the same shares,
+  with no restart and no `app.theme` call in between. A `sh` pane opened with
+  `hc run --bg` never appeared as a visible pane, so this measures the window
+  (chrome plus the TUI's background), not an empty terminal's background.
 - The Hermes TUI inside the pane does **not** follow: the skin bridge renders
   `colors.*.default` into `~/.hermes/skins/noctalia.yaml`, and Noctalia does not
   re-render templates when the appearance flips (mtime unchanged across a
   `prefer-light`/`prefer-dark` round trip). In light appearance the TUI therefore
   paints the dark skin's text `#e5e2dd` on the light background — contrast 1.23.
   Herdr follows; the agent TUI inside it does not.
-- `--pixel` counts the window background, which in a full-screen TUI is the
-  TUI's own background drawn from the same palette colour, so it cannot separate
-  "the terminal theme is right" from "the skin is right". Treat it as evidence
-  that the window repainted, not as proof of the terminal theme.
+- `--shot` only prints the window's top colours: in a full-screen TUI the
+  window background is the TUI's own background, drawn from the same palette
+  colour as the terminal theme, so pixels cannot separate "the terminal theme is
+  right" from "the skin is right". It is evidence that the window repainted, and
+  the file-level checks are what actually assert.
+- Appearance switches go through Noctalia, not the portal: `noctalia msg
+  theme-mode-set light` re-renders the templates (skin `#131311` → `#fcf9f4`,
+  `ui_text` `#e5e2dd` → `#1c1c19`) and flips the portal, so Herdr and the Hermes
+  TUI move together in one action. A bare portal flip (`gsettings color-scheme`)
+  moves Herdr only and leaves the TUI on the old skin, contrast 1.23 — that is a
+  GNOME-apps setting, not how the mode is switched here, so no watcher was built
+  for it (one was written, tested and removed the same day).
+- Known rough edge in light: diff added-line highlight keeps a dark background,
+  so the added text reads dark-on-dark.
 - A render that emits a non-colour (`{{ … }}` left literal) does not just skip:
   herdr-app writes `layouts/.state`-checked failures to `layout.error` and
   stops applying the layout until the app restarts. Noctalia skips rewriting

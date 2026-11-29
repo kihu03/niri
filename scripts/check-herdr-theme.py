@@ -5,7 +5,9 @@ Seams (agreed before implementation):
   1. both generated theme files exist and are valid theme JSON
   2. the dark and light files actually differ
   3. every Herdr layout that carries a theme pick points at the noctalia pair
-  4. (--pixel) the running window paints the theme's background colour
+  4. (--shot) print the running window's top colours as evidence — never a
+     pass/fail, because a full-screen TUI paints its own background from the
+     same palette colour as the terminal theme
 
 Exit code 0 = all checks pass, 1 = at least one failed.
 """
@@ -104,35 +106,31 @@ def check_picks() -> None:
     record(picked > 0, "at least one layout carries a pick")
 
 
-def check_pixel(shot_path: Path, expected_background: str) -> None:
-    """Prove the running window paints the generated background, not a preset."""
+def report_shot(shot_path: Path) -> None:
+    """Print the running window's dominant colours; evidence, not a verdict."""
     try:
         from PIL import Image
     except ImportError:
-        print("SKIP  --pixel needs Pillow (python-pillow)")
+        print("SKIP  --shot needs Pillow (python-pillow)")
         return
     shot = subprocess.run(["herdr-app", "shot", str(shot_path)],
                           capture_output=True, text=True)
     if not shot_path.is_file():
-        record(False, "screenshot written", shot.stderr.strip()[:120])
+        print(f"SKIP  screenshot failed: {shot.stderr.strip()[:120]}")
         return
-    record(True, "screenshot written", str(shot_path))
     image = Image.open(shot_path).convert("RGB")
     raw = image.tobytes()
     counts = Counter(tuple(raw[i:i + 3]) for i in range(0, len(raw), 3))
     total = sum(counts.values())
-    want = tuple(int(expected_background[i:i + 2], 16) for i in (1, 3, 5))
-    share = counts.get(want, 0) / total * 100
-    record(share >= 20, f"window background is {expected_background}",
-           f"{share:.1f}% of pixels (needs 20%)")
+    top = ", ".join(f"#{r:02x}{g:02x}{b:02x} {n / total * 100:.1f}%"
+                    for (r, g, b), n in counts.most_common(4))
+    print(f"SHOT  {shot_path} — {top}")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check the Herdr theme bridge.")
-    parser.add_argument("--pixel", action="store_true",
-                        help="also screenshot the window and count background pixels")
-    parser.add_argument("--shot", default="/tmp/herdr-theme-check.png",
-                        help="where --pixel writes its screenshot")
+    parser.add_argument("--shot", metavar="PATH",
+                        help="also screenshot the window and print its top colours")
     args = parser.parse_args()
 
     themes: dict[str, dict | None] = {}
@@ -148,8 +146,8 @@ def main() -> int:
 
     check_picks()
 
-    if args.pixel and dark:
-        check_pixel(Path(args.shot), str(dark["background"]))
+    if args.shot:
+        report_shot(Path(args.shot))
 
     failed = [label for ok, label, _ in results if not ok]
     print()
