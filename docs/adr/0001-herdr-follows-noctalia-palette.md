@@ -46,7 +46,18 @@ without a pick, and the light entry's `post_hook` re-applies both halves through
 ## Verification (recorded 2026-11-29, herdr-app 0.1.18, palette m3-content)
 
 - `scripts/check-herdr-theme.py --pixel` → all checks pass; the dark background
-  covers ~68% of the window, so the running app painted the generated file.
+  covers ~68% of the window. **Confounded**: Hermes' TUI is full-screen and
+  paints its own background, and the Hermes skin takes the same palette colour,
+  so that share measures the TUI, not the terminal theme. Terminal-level proof
+  is still owed (needs a plain `sh` pane, measured after an app restart).
+- Appearance switch: flipping the portal to `prefer-light` repainted the chrome
+  live (sidebar `#0d0d0c` → `#f0efe9`) with no restart and no `app.theme` call.
+  The terminal area kept `#131311` in both appearances for the confound above.
+- A render that emits a non-colour (`{{ … }}` left literal) does not just skip:
+  herdr-app writes `layouts/.state`-checked failures to `layout.error` and
+  stops applying the layout until the app restarts. Noctalia skips rewriting
+  output it has already written, so a fixed theme file does not by itself
+  retrigger the apply — restart the app, then re-run the checker.
 - Hot reload: writing `#FF00AA` into the generated `background` repainted the
   window within ~2s with **no** `app.theme` call (67.9% magenta pixels), then
   `noctalia msg templates-apply` restored `#131311`.
