@@ -10,7 +10,10 @@
 # the layout file and settings.json, so the pick has to be written through
 # `app.theme`. One call per half, since app.theme sets only the half matching
 # the named theme's lightness. hook_async = false keeps the two calls in order
-# and behind both renders.
+# and behind both renders; `;` keeps the two calls independent. Noctalia runs
+# with stdout on /dev/null, so hook output goes nowhere either way — a dead
+# render surfaces as herdr-app's layout.error instead, which `herdr-app status`
+# reports and scripts/check-herdr-theme.py catches at file level.
 [theme.templates.user.herdr-dark]
 input_path  = "$XDG_CONFIG_HOME/noctalia/templates/herdr-theme-dark.json"
 output_path = "$XDG_CONFIG_HOME/herdr-app/themes/noctalia-dark.json"
@@ -21,4 +24,4 @@ input_path  = "$XDG_CONFIG_HOME/noctalia/templates/herdr-theme-light.json"
 output_path = "$XDG_CONFIG_HOME/herdr-app/themes/noctalia-light.json"
 index       = 11
 hook_async  = false
-post_hook   = "$HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-dark\"}' >/dev/null && $HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-light\"}' >/dev/null"
+post_hook   = "$HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-dark\"}'; $HOME/.local/bin/herdr-app do app.theme '{\"name\":\"noctalia-light\"}'"
